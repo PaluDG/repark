@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: repark
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Set DB_ADMIN_PASSWORD in .env}
+      APP_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MIGRATION_DB_PASSWORD: ${DB_MIGRATION_PASSWORD:?Set DB_MIGRATION_PASSWORD in .env}
+    volumes:
+      - repark_db:/var/lib/postgresql/data
+      - ./database/init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d repark"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    security_opt:
+      - no-new-privileges:true
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/repark
+      DB_USER: repark_app
+      DB_MIGRATION_USER: repark_migrator
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?Set DB_MIGRATION_PASSWORD in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      EMAIL_ENCRYPTION_KEY: ${EMAIL_ENCRYPTION_KEY:?Set EMAIL_ENCRYPTION_KEY in .env}
+      EMAIL_LOOKUP_KEY: ${EMAIL_LOOKUP_KEY:?Set EMAIL_LOOKUP_KEY in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      ADMIN_NAME: ${ADMIN_NAME:-Building administrator}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    expose: ["8080"]
+    security_opt:
+      - no-new-privileges:true
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    # Serve the Angular interface even when the API is still booting or has crashed.
+    # Runtime DNS resolution in nginx.conf handles an API that starts later.
+    ports:
+      - "${WEB_PORT:-8088}:80"
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  repark_db:

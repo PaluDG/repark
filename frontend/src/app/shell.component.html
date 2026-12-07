@@ -1,0 +1,215 @@
+@if (initialLoading()) {
+  <div class="loading-screen" role="status" aria-live="polite"><div class="brand-mark" aria-hidden="true"><span></span><span></span></div><strong>repark<span class="brand-dot">.</span></strong><p>Opening RePark…</p></div>
+} @else if (!user()) {
+  <div class="auth-layout">
+    <section class="auth-story" aria-label="Welcome to RePark">
+      <div class="auth-brand"><div class="brand-mark brand-mark-light" aria-hidden="true"><span></span><span></span></div><span>repark<span class="brand-dot">.</span></span></div>
+      <div class="auth-story-inner">
+        <p class="eyebrow light">A LITTLE SPACE GOES A LONG WAY</p>
+        <h1>Neighbors share.<br><em>Everyone</em> parks.</h1>
+        <p class="story-copy">For the quick visit, the Sunday lunch, and the friend who always asks where to park. Your building's spaces, made easy.</p>
+        <div class="auth-illustration" aria-hidden="true">
+          <div class="illustration-top"><span>THE PARKING COURT</span><span>ILLUSTRATION</span></div>
+          <div class="lane-marker"></div>
+          <div class="illustration-grid">
+            <div class="illustration-bay"><span>A–01</span><div class="car-shape"></div></div>
+            <div class="illustration-bay empty-bay"><span>A–02</span><b>AVAILABLE</b></div>
+            <div class="illustration-bay"><span>A–03</span><div class="car-shape pale-car"></div></div>
+          </div>
+          <div class="illustration-footer"><span>Good neighbors, better parking.</span><span>↗</span></div>
+        </div>
+      </div>
+      <p class="auth-bottom">MADE FOR THE PEOPLE NEXT DOOR <span>© 2026 REPARK</span></p>
+    </section>
+    <section class="auth-form-side">
+      <div class="auth-top-note">PRIVATE ACCESS <span class="little-circle"></span> FOR YOUR BUILDING</div>
+      <div class="auth-form-content">
+        <div class="mini-mark" aria-hidden="true">R<span>·</span></div>
+        @if (mode() === 'login') {
+          <p class="eyebrow">WELCOME BACK</p><h2>Good to see<br>you again.</h2>
+          <p class="subheading">Sign in to see which parking spots are free today.</p>
+        } @else {
+          <p class="eyebrow">YOU'RE INVITED</p><h2>Find your<br>place here.</h2>
+          <p class="subheading">Your building administrator will give you a one-time invitation code.</p>
+        }
+        @if (error()) { <div class="alert error" role="alert">{{ error() }}</div> }
+        <form (ngSubmit)="mode() === 'login' ? signIn() : signUp()" class="auth-form">
+          @if (mode() === 'register') {
+            <label for="registerName">Your full name</label>
+            <input id="registerName" name="registerName" [(ngModel)]="registerName" autocomplete="name" required maxlength="100" placeholder="Alex Johnson">
+          }
+          <label for="loginEmail">Email address</label>
+          <input id="loginEmail" name="loginEmail" [(ngModel)]="loginEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" name="loginPassword" [(ngModel)]="loginPassword" type="password" [attr.autocomplete]="mode()==='login' ? 'current-password' : 'new-password'" required [minlength]="mode()==='register' ? 12 : 1" placeholder="{{ mode()==='register' ? 'At least 12 characters' : 'Enter your password' }}">
+          @if (mode() === 'register') {
+            <label for="inviteCode">Invitation code</label>
+            <input id="inviteCode" name="inviteCode" [(ngModel)]="inviteCode" autocomplete="off" required placeholder="Paste the code from your administrator">
+          }
+          <button type="submit" class="btn btn-primary full" [disabled]="busy()">{{ busy() ? 'One moment…' : mode()==='login' ? 'Sign in' : 'Create my account' }} <span aria-hidden="true">↗</span></button>
+        </form>
+        <div class="auth-switch">
+          @if (mode() === 'login') { <span>New to the building?</span> <button type="button" class="link-btn" (click)="mode.set('register');dismiss()">Join with an invite</button> }
+          @else { <span>Already have an account?</span> <button type="button" class="link-btn" (click)="mode.set('login');dismiss()">Sign in instead</button> }
+        </div>
+        <p class="privacy-note">🔒 Private to residents. No public parking listings.</p>
+      </div>
+      <p class="auth-side-bottom">YOUR SPOT. YOUR SCHEDULE. YOUR NEIGHBORHOOD.</p>
+    </section>
+  </div>
+} @else {
+  <div class="app-layout">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand"><div class="brand-mark" aria-hidden="true"><span></span><span></span></div><span>repark<span class="brand-dot">.</span></span></div>
+      <p class="sidebar-caption">YOUR BUILDING</p>
+      <nav class="nav-list" aria-label="Pages">
+        <button type="button" [class.active]="page()==='home'" (click)="nav('home')"><span class="nav-symbol">⌂</span> <span>Home</span></button>
+        <button type="button" [class.active]="page()==='parking'" (click)="nav('parking')"><span class="nav-symbol">▤</span> <span>Find parking</span></button>
+        <button type="button" [class.active]="page()==='share'" (click)="nav('share')"><span class="nav-symbol">⊕</span> <span>Share my spot</span></button>
+        <button type="button" [class.active]="page()==='bookings'" (click)="nav('bookings')"><span class="nav-symbol">▣</span> <span>My bookings</span></button>
+        @if (user()?.role==='ADMIN') {
+          <p class="sidebar-caption admin-caption">MANAGEMENT</p>
+          <button type="button" [class.active]="page()==='admin'" (click)="nav('admin')"><span class="nav-symbol">⚙</span> <span>Admin dashboard</span></button>
+        }
+      </nav>
+      <div class="sidebar-foot">
+        <div class="neighbor-box"><div class="neighbor-deco">✳</div><p>A little kindness<br>goes a long way.</p><span>PASS IT ON →</span></div>
+        <div class="profile-line"><span class="avatar">{{ initials() }}</span><div class="profile-text"><strong>{{ user()?.name }}</strong><small>{{ user()?.role==='ADMIN' ? 'Administrator' : 'Resident' }}</small></div></div>
+        <button class="signout-link" type="button" (click)="signOut()">Sign out <span aria-hidden="true">↗</span></button>
+      </div>
+    </aside>
+    <div class="content-area">
+      <header class="topbar">
+        <div class="topbar-left"><span class="small-dot"></span> YOUR PRIVATE PARKING <span class="top-divider">/</span> <strong>{{ page()==='home' ? 'Home' : page()==='parking' ? 'Find parking' : page()==='share' ? 'Share a spot' : page()==='bookings' ? 'My bookings' : 'Administration' }}</strong></div>
+        <div class="topbar-right"><span class="live-indicator" [class.live-connected]="liveConnected()"></span> {{ liveConnected() ? 'LIVE UPDATES' : 'UPDATING' }} <span class="header-avatar">{{ initials() }}</span></div>
+      </header>
+      <main class="main-content" id="mainContent">
+        @if (error()) { <div class="alert error persistent-alert" role="alert">{{ error() }} <button type="button" aria-label="Dismiss error" (click)="error.set('')">×</button></div> }
+        @if (notice()) { <div class="alert success persistent-alert" role="status">{{ notice() }} <button type="button" aria-label="Dismiss message" (click)="notice.set('')">×</button></div> }
+        @switch (page()) {
+          @case ('home') {
+            <div class="page-topline"><span class="eyebrow">GOOD {{ today.getHours()<12 ? 'MORNING' : today.getHours()<18 ? 'AFTERNOON' : 'EVENING' }}, {{ user()?.name?.split(' ')?.[0]?.toUpperCase() }}</span><span class="date-tag">{{ today | date:'EEEE, d MMMM' }}</span></div>
+            <section class="home-hero">
+              <div class="hero-copy"><p class="eyebrow">MADE FOR THE NEIGHBORHOOD</p><h1>A little room<br>for <em>everyone.</em></h1><p>Find a place for your visitors, or lend your space while you're away. Good parking feels this easy.</p><button type="button" class="btn btn-dark" (click)="nav('parking')">Find a free spot <span aria-hidden="true">↗</span></button></div>
+              <div class="hero-art" aria-hidden="true"><div class="hero-art-label">GOOD SPACE, SHARED WELL. / 01</div><div class="hero-road"><div class="road-lines"></div><div class="hero-parking-space"><span>A–02</span><strong>FREE</strong><div class="space-arrows">↘ &nbsp; ↗</div></div><div class="hero-car"><div class="car-window"></div></div></div><div class="hero-art-foot">NEIGHBORS FIRST <span>↗</span></div></div>
+            </section>
+            <section class="stats-strip" aria-label="Current parking overview"><div><strong>{{ spots().length }}</strong><span>spaces in the building</span></div><div><strong>{{ freeSpots().length }}</strong><span>spaces with free time</span></div><div><strong>{{ upcoming().length }}</strong><span>your upcoming bookings</span></div><span class="strip-decoration" aria-hidden="true">✳</span></section>
+            <div class="home-columns">
+              <section class="home-feature"><div class="section-heading"><div><p class="eyebrow">A LOOK AROUND</p><h2>Spaces worth a look<span class="heading-period">.</span></h2></div><button type="button" class="text-action" (click)="nav('parking')">See all spaces <span>↗</span></button></div>
+                @for (spot of freeSpots().slice(0,3); track spot.id) {
+                  <div class="quick-row"><div class="quick-index">{{ $index + 1 | number:'2.0-0' }}</div><div class="spot-label-circle">{{ spot.label }}</div><div class="quick-main"><strong>Space {{ spot.label }}</strong><span>{{ spot.level }} · shared by {{ spot.ownerName }}</span></div><div class="quick-right"><span class="pill green">TIME AVAILABLE</span><small>{{ spot.freeIntervals[0].startsAt | date:'EEE d MMM, HH:mm' }}</small></div><button type="button" class="arrow-square" [attr.aria-label]="'Reserve space '+spot.label" (click)="choose(spot,spot.freeIntervals[0])">↗</button></div>
+                } @empty { <div class="empty-state compact"><span class="empty-symbol">☾</span><h3>All quiet for now.</h3><p>No one has shared a free period yet. Check back soon!</p></div> }
+              </section>
+              <aside class="how-card"><div class="how-card-top"><span class="eyebrow">SMALL GESTURES, BIG DIFFERENCE</span><span class="asterisk">✳</span></div><h2>It works<br>like this.</h2><div class="step"><b>01</b><div><strong>Going out?</strong><span>Mark the hours your spot is free.</span></div></div><div class="step"><b>02</b><div><strong>Visitors coming?</strong><span>Find an open space and book a time.</span></div></div><div class="step"><b>03</b><div><strong>Everyone wins.</strong><span>No guessing and no blocked driveways.</span></div></div><button type="button" class="how-link" (click)="nav('share')">Share your spot <span>↗</span></button></aside>
+            </div>
+          }
+          @case ('parking') {
+            <div class="page-heading"><p class="eyebrow">THE PARKING BOARD / 01</p><h1>Find your <em>space.</em></h1><p>See the actual free times, then choose the hours that work for your visit.</p></div>
+            <div class="parking-toolbar"><label class="search-wrap"><span aria-hidden="true">⌕</span><span class="visually-hidden">Search spaces</span><input type="search" placeholder="Search by space, level or neighbor" [ngModel]="search()" (ngModelChange)="search.set($event)"></label><label class="check-wrap"><input type="checkbox" [ngModel]="freeOnly()" (ngModelChange)="freeOnly.set($event)"> <span>Only show spaces with free time</span></label><button type="button" class="refresh-btn" (click)="refresh()" aria-label="Refresh availability">↻ <span>Refresh</span></button></div>
+            <div class="board-intro"><span><span class="small-dot"></span> LIVE PARKING BOARD</span><span>{{ filtered().length }} SPACES SHOWN</span></div>
+            <div class="parking-grid">
+              @for (spot of filtered(); track spot.id) {
+                <article class="space-card" [class.unavailable]="!spot.freeIntervals.length"><div class="space-card-top"><span class="space-number">{{ spot.label }}</span><span class="pill" [class.green]="spot.freeIntervals.length>0" [class.gray]="spot.freeIntervals.length===0">{{ spot.freeIntervals.length ? '● FREE TIME' : '○ NO FREE TIME' }}</span></div>
+                  <div class="space-card-diagram" aria-hidden="true"><div class="mini-bay"><span>{{ spot.label }}</span><div [class.bay-open]="spot.freeIntervals.length>0">{{ spot.freeIntervals.length ? '↗' : '—' }}</div></div><div class="diagram-side">PARKING<br>SPACE</div></div>
+                  <p class="location-line">⌖ {{ spot.level }} <span>·</span> {{ spot.mine ? 'Your spot' : 'Shared by '+spot.ownerName }}</p>
+                  <div class="availability-list">
+                    @for (interval of spot.freeIntervals; track interval.availabilityId + interval.startsAt) {
+                      <div class="interval-entry"><div><strong>{{ interval.startsAt | date:'EEE, d MMM' }}</strong><small>{{ interval.startsAt | date:'HH:mm' }} – {{ interval.endsAt | date:'EEE d MMM, HH:mm' }}</small></div>
+                        @if (!spot.mine) { <button type="button" class="reserve-arrow" [attr.aria-label]="'Reserve '+spot.label+' on '+(interval.startsAt | date:'medium')" (click)="choose(spot,interval)">↗</button> } @else { <span class="mine-tag">YOURS</span> }</div>
+                    } @empty { <div class="no-free-time"><span>Nothing shared right now.</span><small>The owner can publish time when they are away.</small></div> }
+                  </div>
+                </article>
+              } @empty { <div class="empty-state full-grid"><span class="empty-symbol">⌕</span><h3>No matching spaces.</h3><p>Try clearing the search or turning off the availability filter.</p></div> }
+            </div>
+            <p class="footnote">↗ Availability changes as neighbors book. A space is yours only after you confirm a reservation.</p>
+          }
+          @case ('share') {
+            <div class="page-heading"><p class="eyebrow">A GOOD DEED / 02</p><h1>Share a <em>little space.</em></h1><p>Heading out? Let a neighbor use your parking spot while you're away.</p></div>
+            <div class="share-layout">
+              <section class="form-card"><div class="form-card-head"><span class="number-round">01</span><div><h2>When is your spot free?</h2><p>Pick your space and choose an available time window.</p></div></div>
+                @if (mySpots().length) {
+                  <form (ngSubmit)="publish()" class="stack-form"><label for="shareSpot">My parking space</label><select id="shareSpot" name="shareSpot" [(ngModel)]="shareSpotId" required>@for (spot of mySpots();track spot.id) { <option [value]="spot.id">{{ spot.label }} — {{ spot.level }}</option> }</select>
+                    <div class="date-pair"><div><label for="shareStart">Free from</label><input id="shareStart" name="shareStart" type="datetime-local" [(ngModel)]="shareStart" required></div><div><label for="shareEnd">Free until</label><input id="shareEnd" name="shareEnd" type="datetime-local" [(ngModel)]="shareEnd" required></div></div>
+                    <div class="presets"><span>QUICK CHOICES</span><button type="button" (click)="setShareDuration(1)">1 hour</button><button type="button" (click)="setShareDuration(3)">3 hours</button><button type="button" (click)="setShareDuration(8)">8 hours</button></div>
+                    <div class="help-inline"><span aria-hidden="true">✳</span><p>You'll keep full control. Nobody can reserve outside the time you share.</p></div><button type="submit" class="btn btn-primary" [disabled]="busy()">{{busy()?'Sharing…':'Make my spot available'}} <span>↗</span></button>
+                  </form>
+                } @else { <div class="empty-state"><span class="empty-symbol">P</span><h3>No spot assigned yet.</h3><p>Ask your building administrator to assign a parking space to your account.</p></div> }
+              </section>
+              <section class="your-sharing"><div class="section-heading"><div><p class="eyebrow">STILL ON OFFER</p><h2>Your shared times<span class="heading-period">.</span></h2></div><span class="count-chip">{{myAvailability().length}} ACTIVE</span></div>
+                @for (window of myAvailability(); track window.id) {
+                  <div class="share-list-item"><div class="share-list-header"><strong>{{window.label}}</strong><span class="pill green">SHARED</span></div><p>{{window.startsAt | date:'EEE, d MMM yyyy'}}</p><div class="share-list-bottom"><span>{{window.startsAt | date:'HH:mm'}} – {{window.endsAt | date:'EEE d MMM, HH:mm'}}</span><button type="button" [disabled]="window.reservations>0" (click)="unpublish(window)" [title]="window.reservations>0 ? 'Cannot remove while someone has a reservation' : 'Remove availability'">Remove</button></div>@if (window.reservations>0) {<small class="locked-note">{{window.reservations}} reservation(s) in this period · cannot remove yet</small>}</div>
+                } @empty { <div class="empty-state compact"><span class="empty-symbol">↗</span><h3>Nothing shared just yet.</h3><p>When you publish free time, you'll see it here.</p></div> }
+              </section>
+            </div>
+          }
+          @case ('bookings') {
+            <div class="page-heading"><p class="eyebrow">YOUR NEXT VISITS / 03</p><h1>All set to <em>park.</em></h1><p>Everything you've reserved, neatly in one place.</p></div>
+            <div class="bookings-list"><div class="board-intro"><span><span class="small-dot"></span> UPCOMING RESERVATIONS</span><span>{{ upcoming().length }} ACTIVE</span></div>
+              @for (booking of upcoming(); track booking.id) {
+                <article class="booking-item"><div class="booking-id"><span>SPACE</span><strong>{{booking.label}}</strong></div><div class="booking-details"><span class="eyebrow">YOUR RESERVED TIME</span><h2>{{booking.startsAt | date:'EEEE, d MMMM'}}</h2><p>{{booking.startsAt | date:'HH:mm'}} – {{booking.endsAt | date:'EEE, d MMM · HH:mm'}} <span class="booking-separator">/</span> {{booking.level}}</p></div><span class="pill green">CONFIRMED</span><button type="button" class="btn btn-outline btn-small" (click)="cancel(booking)">Cancel booking</button></article>
+              } @empty { <div class="empty-state"><span class="empty-symbol">▣</span><h3>No visits on the calendar.</h3><p>When you reserve a parking spot, you'll find the details here.</p><button type="button" class="btn btn-dark" (click)="nav('parking')">Find parking <span>↗</span></button></div> }
+            </div>
+          }
+          @case ('admin') {
+            @if (user()?.role==='ADMIN') {
+              <div class="page-heading admin-heading"><div><p class="eyebrow">KEEPING THINGS RUNNING / 04</p><h1>Manage your <em>parking.</em></h1><p>Simple tools for parking spaces, assignments and new neighbors.</p></div><span class="admin-emblem" aria-hidden="true">✳</span></div>
+              <div class="admin-stats"><div><span>TOTAL SPACES</span><strong>{{overview()?.spots ?? 0}}</strong></div><div><span>SPACES ASSIGNED</span><strong>{{overview()?.assigned ?? 0}}</strong></div><div><span>REGISTERED RESIDENTS</span><strong>{{overview()?.residents ?? 0}}</strong></div><div><span>UPCOMING BOOKINGS</span><strong>{{overview()?.upcomingBookings ?? 0}}</strong></div></div>
+              <div class="admin-layout">
+                <section class="admin-main"><div class="section-heading"><div><p class="eyebrow">PARKING INVENTORY</p><h2>All spaces<span class="heading-period">.</span></h2></div><span class="count-chip">{{adminSpots().length}} LISTED</span></div>
+                  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>SPACE</th><th>LOCATION</th><th>ASSIGNED TO</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>
+                    @for (spot of adminSpots();track spot.id) {<tr><td data-label="SPACE"><strong>{{spot.label}}</strong></td><td data-label="LOCATION">{{spot.level}}</td><td data-label="ASSIGNED TO">{{spot.ownerName || 'Unassigned'}}</td><td data-label="STATUS"><span class="pill" [class.green]="spot.active" [class.gray]="!spot.active">{{spot.active?'ACTIVE':'ARCHIVED'}}</span></td><td data-label="ACTIONS" class="actions">@if (spot.active) {<button type="button" (click)="editSpot(spot)">Edit</button><button type="button" class="danger-text" (click)="removeSpot(spot)">Archive</button>}</td></tr>}
+                    @empty {<tr><td colspan="5" class="no-table-data">No spaces yet. Add the first one on the right.</td></tr>}
+                  </tbody></table></div>
+                  <div class="invite-panel"><div><p class="eyebrow">WELCOME A NEIGHBOR</p><h3>Invite a resident.</h3><p>Generate a one-time code, valid for 7 days. Share it privately with the resident.</p></div><button type="button" class="btn btn-dark" (click)="createInvitation()">Generate invite <span>↗</span></button></div>
+                  @if (invite()) {<div class="invite-result" role="status"><label for="inviteResult">INVITATION CODE · EXPIRES {{invite()!.expiresAt | date:'d MMM y, HH:mm'}}</label><div><input id="inviteResult" readonly [value]="invite()!.code" (focus)="$any($event.target).select()"><button type="button" class="btn btn-primary btn-small" (click)="copyCode()">Copy code</button></div><p>{{copyStatus || 'The code is shown only now. Keep it private.'}}</p></div>}
+                </section>
+                <aside class="admin-form-card"><div class="form-title-row"><span class="number-round">+</span><div><p class="eyebrow">SPACE SETTINGS</p><h2>{{editId?'Edit parking space':'Add a parking space'}}</h2></div></div><form (ngSubmit)="saveSpot()" class="stack-form"><label for="spotLabel">Space number / name</label><input id="spotLabel" name="spotLabel" [(ngModel)]="spotLabel" required maxlength="24" placeholder="e.g. A-01"><label for="spotLevel">Level or location</label><input id="spotLevel" name="spotLevel" [(ngModel)]="spotLevel" required maxlength="40" placeholder="e.g. Ground level"><label for="spotOwner">Assigned resident</label><select id="spotOwner" name="spotOwner" [(ngModel)]="spotOwnerId"><option value="">Not assigned yet</option>@for (resident of residents();track resident.id) {<option [value]="resident.id">{{resident.name}} ({{resident.email}})</option>}</select><p class="form-hint">Only the assigned resident can share this space.</p><button type="submit" class="btn btn-primary full" [disabled]="busy()">{{busy()?'Saving…':editId?'Save changes':'Add parking space'}} <span>↗</span></button>@if (editId) {<button type="button" class="link-btn centered" (click)="clearEditor()">Cancel editing</button>}</form></aside>
+              </div>
+            }
+          }
+        }
+        <footer class="page-footer"><span>REPARK / GOOD SPACE, SHARED WELL</span><span>BUILT WITH YOUR NEIGHBORS IN MIND ✳</span></footer>
+      </main>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile navigation"><button type="button" [class.active]="page()==='home'" (click)="nav('home')"><span>⌂</span>Home</button><button type="button" [class.active]="page()==='parking'" (click)="nav('parking')"><span>▤</span>Find</button><button type="button" [class.active]="page()==='share'" (click)="nav('share')"><span>⊕</span>Share</button><button type="button" [class.active]="page()==='bookings'" (click)="nav('bookings')"><span>▣</span>Bookings</button>@if(user()?.role==='ADMIN'){<button type="button" [class.active]="page()==='admin'" (click)="nav('admin')"><span>⚙</span>Admin</button>}</nav>
+}
+@if (selection(); as chosen) {
+  <div class="dialog-backdrop" (click)="closeDialog()"><section class="booking-dialog" role="dialog" aria-modal="true" aria-labelledby="bookingDialogTitle" (click)="$event.stopPropagation()"><div class="dialog-top"><span class="eyebrow">A SPOT FOR YOUR VISIT</span><button type="button" class="close-btn" aria-label="Close reservation form" (click)="closeDialog()">×</button></div><h2 id="bookingDialogTitle">Reserve space <em>{{chosen.spot.label}}.</em></h2><p>{{chosen.spot.level}} · shared by {{chosen.spot.ownerName}}</p><div class="dialog-available"><span class="pill green">AVAILABLE WINDOW</span><strong>{{chosen.interval.startsAt | date:'EEE, d MMM HH:mm'}} – {{chosen.interval.endsAt | date:'EEE, d MMM HH:mm'}}</strong></div><form (ngSubmit)="reserve()" class="stack-form"><div class="date-pair"><div><label for="bookingStart">Arrival time</label><input id="bookingStart" name="bookingStart" type="datetime-local" [(ngModel)]="bookingStart" required></div><div><label for="bookingEnd">Leaving time</label><input id="bookingEnd" name="bookingEnd" type="datetime-local" [(ngModel)]="bookingEnd" required></div></div><div class="presets"><span>STAY FOR</span><button type="button" (click)="setBookingDuration(30)">30 min</button><button type="button" (click)="setBookingDuration(60)">1 hour</button><button type="button" (click)="setBookingDuration(120)">2 hours</button></div>@if(error()){<div class="alert error" role="alert">{{error()}}</div>}<button type="submit" class="btn btn-primary full" [disabled]="busy()">{{busy()?'Reserving…':'Confirm reservation'}} <span>↗</span></button><p class="dialog-disclaimer">No payment needed. Other residents will see these hours as booked.</p></form></section></div>
+}
+
+@if (confirmation(); as action) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <section class="booking-dialog confirmation-dialog" role="dialog" aria-modal="true"
+      tabindex="-1" aria-labelledby="confirmationTitle" aria-describedby="confirmationDescription"
+      (click)="$event.stopPropagation()">
+      <div class="dialog-top">
+        <span class="eyebrow">{{ action.kind === 'archive' ? 'PARKING MANAGEMENT' : action.kind === 'cancel-booking' ? 'YOUR RESERVATION' : 'SHARED AVAILABILITY' }}</span>
+        <button type="button" class="close-btn" aria-label="Close confirmation" [disabled]="busy()" (click)="closeDialog()">×</button>
+      </div>
+      <div class="confirmation-mark" aria-hidden="true">{{ action.kind === 'archive' ? 'P' : action.kind === 'cancel-booking' ? '↙' : '↗' }}</div>
+      <h2 id="confirmationTitle">{{ action.kind === 'archive' ? 'Archive this space?' : action.kind === 'cancel-booking' ? 'Cancel this booking?' : 'Stop sharing this time?' }}</h2>
+      <p id="confirmationDescription">
+        @switch (action.kind) {
+          @case ('archive') { Space {{ action.spot.label }} will disappear from the resident parking board. Its past records are kept. }
+          @case ('cancel-booking') { Your reservation for space {{ action.booking.label }} will be cancelled, and these hours will become available to neighbors again. }
+          @case ('remove-availability') { Space {{ action.window.label }} will no longer be available to reserve during the selected hours. }
+        }
+      </p>
+      <div class="confirmation-detail">
+        @switch (action.kind) {
+          @case ('archive') { <strong>{{ action.spot.label }}</strong><span>{{ action.spot.level }}</span> }
+          @case ('cancel-booking') { <strong>{{ action.booking.label }}</strong><span>{{ action.booking.startsAt | date:'EEE d MMM, HH:mm' }} – {{ action.booking.endsAt | date:'HH:mm' }}</span> }
+          @case ('remove-availability') { <strong>{{ action.window.label }}</strong><span>{{ action.window.startsAt | date:'EEE d MMM, HH:mm' }} – {{ action.window.endsAt | date:'HH:mm' }}</span> }
+        }
+      </div>
+      @if (dialogError()) { <div class="alert error" role="alert">{{ dialogError() }}</div> }
+      <div class="confirmation-actions">
+        <button id="confirmationCancel" type="button" class="btn btn-outline" [disabled]="busy()" (click)="closeDialog()">Keep it</button>
+        <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="confirmAction()">
+          {{ busy() ? 'Working…' : action.kind === 'archive' ? 'Archive space' : action.kind === 'cancel-booking' ? 'Cancel booking' : 'Remove free time' }} <span aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </section>
+  </div>
+}

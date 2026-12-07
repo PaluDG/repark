@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: repark-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/repark}
+    username: ${DB_USER:repark_app}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    connect-retries: 10
+    user: ${DB_MIGRATION_USER:repark_migrator}
+    password: ${DB_MIGRATION_PASSWORD:}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        secure: ${COOKIE_SECURE:false}
+        same-site: lax
+        name: REPARK_SESSION
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+app:
+  crypto:
+    encryption-key: ${EMAIL_ENCRYPTION_KEY:}
+    lookup-key: ${EMAIL_LOOKUP_KEY:}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+    name: ${ADMIN_NAME:Building administrator}

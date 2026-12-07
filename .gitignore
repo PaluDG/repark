@@ -1,0 +1,32 @@
+# Never commit secrets or local database data
+.env
+.env.*
+*.env
+!.env.example
+*.key
+*.pem
+# Node / Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/out-tsc/
+frontend/coverage/
+# Java / IDE
+backend/target/
+*.class
+.idea/
+.vscode/
+*.iml
+.DS_Store
+# Logs / archives
+*.log
+*.zip
+
+# Other local secrets and data
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.sqlite
+*.sqlite3
+Thumbs.db
