@@ -1,4 +1,4 @@
-# RePark 🚗
+# RePark
 
 **A better way to share the parking spots in your building.**
 
